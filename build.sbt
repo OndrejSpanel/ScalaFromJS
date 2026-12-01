@@ -25,13 +25,12 @@ ThisBuild / scalaVersion := "2.13.18"
 ThisBuild / githubTokenSource := TokenSource.Environment("GITHUB_USERTOKEN") || TokenSource.Environment("GITHUB_TOKEN") || TokenSource.GitConfig("github.token")
 
 ThisBuild / resolvers += Resolver.githubPackages("OpenGrabeso", "packages")
-ThisBuild / resolvers += Resolver.file("workspace esprima-scala", file("../esprima-scala/.ivy2/local"))(Resolver.ivyStylePatterns)
 
 
 lazy val commonSettings = Seq(
   version := "0.8.7",
   scalacOptions ++= Seq("-unchecked", "-feature", "-deprecation"),
-  libraryDependencies += "com.github.opengrabeso" %%% "esprimascala" % "0.2.31-SNAPSHOT",
+  libraryDependencies += "com.github.opengrabeso" %%% "esprimascala" % "0.2.31",
   libraryDependencies += "org.scala-lang.modules" %%% "scala-parser-combinators" % "2.4.0",
   libraryDependencies += "org.scalatest" %%% "scalatest" % "3.2.18" % Test
 )
