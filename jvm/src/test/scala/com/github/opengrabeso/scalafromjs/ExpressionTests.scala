@@ -4,6 +4,73 @@ import org.scalatest.funsuite.AnyFunSuite
 
 class ExpressionTests extends AnyFunSuite with TestUtils {
 
+  test("Nullish assignment preserves lazy replacement and one receiver/key evaluation") {
+    exec check ConversionCheck(
+      // language=JavaScript
+      """
+        function put(target, key, replacement) {
+          return target()[key()] ??= replacement();
+        }
+        function fill(replacement) {
+          var value = null;
+          return value ??= replacement();
+        }
+      """).required(
+        "val __nullishReceiver = target()",
+        "val __nullishKey = key()",
+        "__nullishReceiver.getOrElse(__nullishKey, null)",
+        "if (__nullishCurrent != null) __nullishCurrent else",
+        "val __nullishReplacement = replacement()",
+        "__nullishReceiver(__nullishKey) = __nullishReplacement",
+        "value = __nullishReplacement"
+      ).forbidden("??=")
+  }
+
+  test("Convert r187 node descriptor nullish assignment") {
+    exec check ConversionCheck(
+      // language=JavaScript
+      """
+        const _nodeDescriptors = {};
+        function descriptorFor( property ) {
+          return _nodeDescriptors[ property ] ??= {
+            get() { return this.nodeMaterial[ property ]; }
+          };
+        }
+      """).required(
+        "__nullishReceiver.getOrElse(__nullishKey, null)",
+        "__nullishReceiver(__nullishKey) = __nullishReplacement",
+        "__nullishReplacement"
+      ).forbidden("??=")
+  }
+
+  test("TypeScript this parameter does not become a Scala argument") {
+    exec check ConversionCheckTypeScript(
+      """
+        declare class Light {
+          static registerNode<T extends Light>(this: { new(...args: any[]): T }, node: unknown): void;
+        }
+      """).required("def registerNode(node: unknown): Unit")
+        .forbidden("def registerNode(this:", "def registerNode(`this`:")
+  }
+
+  test("Convert r187 example nullish assignments") {
+    exec check ConversionCheck(
+      // language=JavaScript
+      """
+        function setUvSeams(settings) {
+          settings.respectUVSeams ??= settings.mode === 'normal';
+        }
+        function rememberMatch(roughMatch, name, nodedef) {
+          roughMatch ??= { name, ...nodedef };
+          return roughMatch;
+        }
+      """).required(
+        "val __nullishReceiver = settings",
+        "__nullishReceiver.respectUVSeams = __nullishReplacement",
+        "roughMatch = __nullishReplacement"
+      ).forbiddenNothing.forbidden("??=")
+  }
+
   test("Handle single unary operator") {
     exec check ConversionCheck("a++").required("a += 1")
   }

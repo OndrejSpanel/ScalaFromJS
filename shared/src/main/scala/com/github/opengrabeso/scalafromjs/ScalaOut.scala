@@ -1335,6 +1335,63 @@ object ScalaOut {
         case tn: Node.ConditionalExpression =>
           out"if (${tn.test}) ${tn.consequent} else ${tn.alternate}"
         //case tn: Node.Assign => outputUnknownNode(tn)
+        case Node.AssignmentExpression("??=", left, right) =>
+          // A logical assignment evaluates its receiver/key only once and
+          // evaluates the right hand side only when the current value is nullish.
+          out("{\n")
+          out.indent()
+          left match {
+            case Node.ComputedMemberExpression(obj, key, _) =>
+              out"val __nullishReceiver = $obj"
+              out.eol()
+              out"val __nullishKey = $key"
+              out.eol()
+              out("val __nullishCurrent = __nullishReceiver.getOrElse(__nullishKey, null)")
+              out.eol()
+              out("if (__nullishCurrent != null) __nullishCurrent else {\n")
+              out.indent()
+              out"val __nullishReplacement = $right"
+              out.eol()
+              out("__nullishReceiver(__nullishKey) = __nullishReplacement")
+              out.eol()
+              out("__nullishReplacement")
+              out.unindent()
+              out.eol()
+              out("}")
+            case Node.StaticMemberExpression(obj, property, _) =>
+              out"val __nullishReceiver = $obj"
+              out.eol()
+              out"val __nullishCurrent = __nullishReceiver.$property"
+              out.eol()
+              out("if (__nullishCurrent != null) __nullishCurrent else {\n")
+              out.indent()
+              out"val __nullishReplacement = $right"
+              out.eol()
+              out"__nullishReceiver.$property = __nullishReplacement"
+              out.eol()
+              out("__nullishReplacement")
+              out.unindent()
+              out.eol()
+              out("}")
+            case _: Node.Identifier =>
+              out"val __nullishCurrent = $left"
+              out.eol()
+              out("if (__nullishCurrent != null) __nullishCurrent else {\n")
+              out.indent()
+              out"val __nullishReplacement = $right"
+              out.eol()
+              out"$left = __nullishReplacement"
+              out.eol()
+              out("__nullishReplacement")
+              out.unindent()
+              out.eol()
+              out("}")
+            case _ =>
+              throw new UnsupportedOperationException(s"Unsupported nullish assignment target: $left")
+          }
+          out.unindent()
+          out.eol()
+          out("}")
         case Node.AssignmentExpression(op, left, right) =>
           nodeToOut(left)
           out" $op "
