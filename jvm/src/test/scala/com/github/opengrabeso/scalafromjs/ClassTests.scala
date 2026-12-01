@@ -14,6 +14,15 @@ class ClassTests extends AnyFunSuite with TestUtils {
     ).forbidden("static initialization", ".prototype.")
   }
 
+  test("Class static prototype flag block using this") {
+    exec check ConversionCheck(
+      "class Vector4 { static { this.prototype.isVector4 = true; } }"
+    ).required(
+      "class Vector4",
+      "var isVector4: Boolean = true"
+    ).forbidden("static initialization", ".prototype.")
+  }
+
   test("Dotted JavaScript file names are source files") {
     assert(ConvertProject.isSourceFileName("build/three.webgpu.js"))
     assert(ConvertProject.isSourceFileName("build/three.core.js"))

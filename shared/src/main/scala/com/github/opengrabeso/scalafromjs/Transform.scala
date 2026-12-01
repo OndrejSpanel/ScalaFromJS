@@ -139,9 +139,10 @@ object Transform {
   /**
     * Lower the static initialization-block form used by Three.js for
     * prototype flags to ordinary instance members. The source statement
-    * `ClassName.prototype.member = value` has exactly that meaning for the
-    * generated Scala class; rejecting other static-block statements keeps the
-    * conversion explicit instead of silently losing initialization code.
+    * `ClassName.prototype.member = value` and `this.prototype.member = value`
+    * have exactly that meaning for the generated Scala class. Rejecting other
+    * static-block statements keeps the conversion explicit instead of silently
+    * losing initialization code.
     */
   def classStaticBlocks(n: Node.Node): Node.Node = {
     n.transformAfter { (node, _) =>
@@ -154,13 +155,17 @@ object Transform {
                   Node.AssignmentExpression(
                     "=",
                     Node.StaticMemberExpression(
-                      Node.StaticMemberExpression(Node.Identifier(owner), Node.Identifier("prototype"), _),
+                      Node.StaticMemberExpression(owner, Node.Identifier("prototype"), _),
                       member: Node.Identifier,
                       _
                     ),
                     value
                   )
-                ) if owner == cls.id.name =>
+                ) if (owner match {
+                  case Node.Identifier(name) => name == cls.id.name
+                  case _: Node.ThisExpression => true
+                  case _ => false
+                }) =>
                   Node.MethodDefinition(member, null, computed = false, value, "value", static = false).withTokens(statement)
                 case statement =>
                   throw new UnsupportedOperationException(
